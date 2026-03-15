@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block title %}QuestBoard | Dashboard{% endblock %}
+
+{% block content %}
+<div x-data="questBoard()" class="space-y-8">
+    <section class="rounded-3xl border border-white/10 bg-gradient-to-br from-brand-ocean/30 via-[#132846]/70 to-[#0e1b2f] p-6 shadow-glow">
+        <div class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <div>
+                <p class="text-sm uppercase tracking-[0.18em] text-brand-mint">Daily Progress Lab</p>
+                <h1 class="mt-2 font-display text-3xl text-white md:text-4xl">Personal Quest Dashboard</h1>
+                <p class="mt-3 max-w-2xl text-sm leading-relaxed text-white/70">
+                    Turn tasks into quests, track your completion streak, and run your productivity like a personal project.
+                </p>
+            </div>
+            <div class="rounded-2xl border border-brand-mint/40 bg-brand-mint/10 px-4 py-3 text-right">
+                <p class="text-xs uppercase tracking-wider text-brand-mint/90">Completion</p>
+                <p class="font-display text-2xl text-white">{{ stats.completion_rate }}%</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <article class="stat-card">
+            <img src="/static/icons/stack.svg" alt="Total quests" class="stat-icon" />
+            <p class="stat-label">Total quests</p>
+            <p class="stat-value">{{ stats.total }}</p>
+        </article>
+        <article class="stat-card">
+            <img src="/static/icons/check.svg" alt="Done quests" class="stat-icon" />
+            <p class="stat-label">Completed</p>
+            <p class="stat-value">{{ stats.done }}</p>
+        </article>
+        <article class="stat-card">
+            <img src="/static/icons/pending.svg" alt="Open quests" class="stat-icon" />
+            <p class="stat-label">In progress</p>
+            <p class="stat-value">{{ stats.open }}</p>
+        </article>
+        <article class="stat-card">
+            <img src="/static/icons/flame.svg" alt="Streak" class="stat-icon" />
+            <p class="stat-label">Day streak</p>
+            <p class="stat-value">{{ stats.streak }}</p>
+        </article>
+        <article class="stat-card">
+            <img src="/static/icons/score.svg" alt="Score" class="stat-icon" />
+            <p class="stat-label">XP points</p>
+            <p class="stat-value">{{ stats.score }}</p>
+        </article>
+    </section>
+
+    <section class="grid gap-6 lg:grid-cols-[370px_1fr]">
+        <aside class="space-y-6">
+            <div class="panel">
+                <h2 class="panel-title">New quest</h2>
+                <form action="/quests" method="post" class="mt-4 space-y-4">
+                    <div>
+                        <label for="title" class="field-label">Title</label>
+                        <input id="title" name="title" required maxlength="120" class="field-input" placeholder="Example: Finish API integration task" />
+                    </div>
+
+                    <div>
+                        <label for="description" class="field-label">Description</label>
+                        <textarea id="description" name="description" maxlength="1000" rows="3" class="field-input" placeholder="What defines completion for this quest?"></textarea>
+                    </div>
+
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label for="quest_type" class="field-label">Type</label>
+                            <select id="quest_type" name="quest_type" class="field-input">
+                                <option value="daily">Daily</option>
+                                <option value="weekly">Weekly</option>
+                                <option value="one-time">One-time</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="due_date" class="field-label">Deadline</label>
+                            <input id="due_date" name="due_date" type="date" class="field-input" min="{{ today.isoformat() }}" />
+                        </div>
+                    </div>
+
+                    <div x-data="{ val: 3 }">
+                        <div class="mb-2 flex items-center justify-between">
+                            <label for="difficulty" class="field-label">Difficulty</label>
+                            <span class="text-sm text-brand-mint" x-text="val + ' / 5'"></span>
+                        </div>
+                        <input id="difficulty" name="difficulty" type="range" min="1" max="5" value="3" x-model="val" class="w-full accent-[#2bc7a8]" />
+                    </div>
+
+                    <button type="submit" class="primary-btn">Add quest</button>
+                </form>
+            </div>
+
+            <div class="panel">
+                <h2 class="panel-title">Filters</h2>
+                <div class="mt-4 space-y-4">
+                    <div>
+                        <label class="field-label" for="search">Search</label>
+                        <input id="search" x-model="filters.search" class="field-input" placeholder="Title or description" />
+                    </div>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="field-label" for="type_filter">Type</label>
+                            <select id="type_filter" x-model="filters.type" class="field-input">
+                                <option value="all">All</option>
+                                <option value="daily">Daily</option>
+                                <option value="weekly">Weekly</option>
+                                <option value="one-time">One-time</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="field-label" for="status_filter">Status</label>
+                            <select id="status_filter" x-model="filters.status" class="field-input">
+                                <option value="all">All</option>
+                                <option value="open">In progress</option>
+                                <option value="done">Completed</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="field-label" for="difficulty_filter">Difficulty</label>
+                        <select id="difficulty_filter" x-model="filters.difficulty" class="field-input">
+                            <option value="all">Any</option>
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5">5</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <div class="space-y-4">
+            {% if quests %}
+                {% for quest in quests %}
+                    <article
+                        class="quest-card {% if quest.is_done %}quest-card-done{% endif %}"
+                        data-title="{{ quest.title|lower }}"
+                        data-description="{{ (quest.description or '')|lower }}"
+                        data-type="{{ quest.quest_type }}"
+                        data-status="{{ 'done' if quest.is_done else 'open' }}"
+                        data-difficulty="{{ quest.difficulty }}"
+                        x-show="matches($el.dataset)"
+                        x-transition
+                    >
+                        <div class="flex items-start justify-between gap-4">
+                            <div class="space-y-2">
+                                <p class="inline-block rounded-full border border-white/15 px-3 py-1 text-xs uppercase tracking-wider text-white/65">{{ quest.quest_type }}</p>
+                                <h3 class="text-xl font-semibold leading-tight text-white">{{ quest.title }}</h3>
+                                {% if quest.description %}
+                                    <p class="text-sm leading-relaxed text-white/70">{{ quest.description }}</p>
+                                {% endif %}
+                            </div>
+                            <div class="rounded-2xl border border-white/20 px-3 py-1 text-sm text-white/75">
+                                lvl {{ quest.difficulty }}
+                            </div>
+                        </div>
+
+                        <div class="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm text-white/70">
+                            <div class="flex items-center gap-2">
+                                <img src="/static/icons/calendar.svg" alt="Calendar" class="h-4 w-4" />
+                                {% if quest.due_date %}
+                                    <span>Deadline: {{ quest.due_date.strftime('%d.%m.%Y') }}</span>
+                                {% else %}
+                                    <span>No deadline</span>
+                                {% endif %}
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <form action="/quests/{{ quest.id }}/toggle" method="post">
+                                    <button type="submit" class="action-btn">
+                                        <img src="/static/icons/toggle.svg" alt="Toggle" class="h-4 w-4" />
+                                        {% if quest.is_done %}Move to in progress{% else %}Mark as completed{% endif %}
+                                    </button>
+                                </form>
+                                <form action="/quests/{{ quest.id }}/delete" method="post" onsubmit="return confirm('Delete this quest permanently?')">
+                                    <button type="submit" class="action-btn danger-btn">
+                                        <img src="/static/icons/trash.svg" alt="Delete" class="h-4 w-4" />
+                                        Delete
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </article>
+                {% endfor %}
+            {% else %}
+                <div class="panel text-center">
+                    <h3 class="font-display text-2xl text-white">No quests yet</h3>
+                    <p class="mt-2 text-sm text-white/70">Create your first quest from the panel on the left.</p>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+</div>
+
+<script>
+    function questBoard() {
+        return {
+            filters: {
+                search: "",
+                type: "all",
+                status: "all",
+                difficulty: "all",
+            },
+            matches(item) {
+                const text = `${item.title || ""} ${item.description || ""}`.toLowerCase();
+                const q = this.filters.search.trim().toLowerCase();
+                const searchOk = !q || text.includes(q);
+                const typeOk = this.filters.type === "all" || this.filters.type === item.type;
+                const statusOk = this.filters.status === "all" || this.filters.status === item.status;
+                const difficultyOk = this.filters.difficulty === "all" || this.filters.difficulty === item.difficulty;
+                return searchOk && typeOk && statusOk && difficultyOk;
+            },
+        };
+    }
+</script>
+{% endblock %}
